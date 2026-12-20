@@ -27,7 +27,7 @@ Set these variables in the server environment only:
 - `STORY_AI_API_KEY`: provider secret. Never use a `NEXT_PUBLIC_` prefix.
 - `STORY_AI_MODEL`: provider model identifier.
 
-Paid generation is deliberately disabled unless `STORY_AI_ALLOW_PUBLIC_GENERATION=true`. Do not enable this on a public deployment until the API is connected to verified user authentication, per-user quotas and rate limiting. The current route has request-size limits and structural response checks, but does not yet authenticate users or enforce a distributed quota. With the flag absent/false, the API returns a labeled template and makes no provider request.
+Paid generation is deliberately disabled unless `STORY_AI_ALLOW_GATEWAY_GENERATION=true`, `STORY_AI_GATEWAY_SECRET` is set, and a trusted gateway injects the matching `x-story-architect-gateway` header. Keep the secret server-side; never send it from the browser. The gateway must enforce verified user authentication, per-user quotas and distributed rate limiting. The route itself has request-size limits and structural response checks, but does not yet authenticate users or enforce a distributed quota. Without all three gateway conditions, the API returns a labeled template and makes no provider request.
 
 Provider compatibility is not guaranteed for every OpenAI-compatible endpoint; the provider must support the chat-completions route and JSON response mode.
 
