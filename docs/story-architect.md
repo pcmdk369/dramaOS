@@ -15,7 +15,7 @@
 - Twelve-module workflow registry and structural completion indicators.
 - Continuity ledger checklist.
 - Preliminary structural checklist score.
-- Markdown, plain-text, HTML and JSON exports.
+- Markdown, plain-text, HTML and JSON exports, plus a JSON prompt pack containing twelve specialist module briefs.
 - Unit tests for input validation, 50-episode count, exact runtime allocation and module registration.
 
 ## Scaffold vs production-ready story
