@@ -1,11 +1,13 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import type { StoryPackage } from "@/lib/story-architect/types";
 import { moduleCompletion, STORY_MODULES } from "@/lib/story-architect/modules";
 import { toHtml, toMarkdown, toPlainText } from "@/lib/story-architect/exporters";
 import { buildModulePromptPack } from "@/lib/story-architect/prompts";
 
 const field = "w-full rounded-lg border border-white/15 bg-zinc-900 px-3 py-2 text-sm text-white outline-none focus:border-violet-400";
+type SavedProject = { id: string; title: string; updated_at: string };
 export default function StoryArchitectPage() {
   const [title, setTitle] = useState("The Unseen Message");
   const [premise, setPremise] = useState("A night-shift archivist receives messages describing events before they happen, each message revealing a connection to a disappearance.");
@@ -16,6 +18,18 @@ export default function StoryArchitectPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<StoryPackage | null>(null);
+  const [savedProjects, setSavedProjects] = useState<SavedProject[]>([]);
+  const [saveBusy, setSaveBusy] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/story-projects").then(async response => {
+      if (!response.ok) return null;
+      return response.json();
+    }).then(data => { if (active && data?.projects) setSavedProjects(data.projects); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   async function generate() {
     setLoading(true); setError(""); setResult(null);
@@ -45,6 +59,39 @@ export default function StoryArchitectPage() {
     a.click(); URL.revokeObjectURL(url);
   }
 
+  async function saveProject() {
+    if (!result) return;
+    setSaveBusy(true); setSaveMessage("");
+    try {
+      const response = await fetch("/api/story-projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ project: result.project, storyPackage: result }) });
+      const data = await response.json();
+      if (response.status === 401) throw new Error("Sign in first to save projects.");
+      if (!response.ok) throw new Error(data.error || "Project could not be saved.");
+      setSaveMessage("Project saved to your account.");
+      const list = await fetch("/api/story-projects");
+      if (list.ok) setSavedProjects((await list.json()).projects ?? []);
+    } catch (error) { setSaveMessage(error instanceof Error ? error.message : "Save failed."); }
+    finally { setSaveBusy(false); }
+  }
+
+  async function loadSavedProject(id: string) {
+    setSaveMessage("");
+    try {
+      const response = await fetch(`/api/story-projects/${id}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to load project.");
+      setResult(data.project.story_package as StoryPackage);
+      setSaveMessage("Saved project loaded.");
+    } catch (error) { setSaveMessage(error instanceof Error ? error.message : "Load failed."); }
+  }
+
+  async function deleteSavedProject(id: string) {
+    if (!window.confirm("Delete this saved project?")) return;
+    const response = await fetch(`/api/story-projects/${id}`, { method: "DELETE" });
+    if (response.ok) setSavedProjects(items => items.filter(item => item.id !== id));
+    else setSaveMessage("Could not delete this project.");
+  }
+
   function downloadPromptPack() {
     if (!result) return;
     const pack = buildModulePromptPack(result.project, result);
@@ -62,7 +109,7 @@ export default function StoryArchitectPage() {
     <div className="mb-8"><p className="text-xs uppercase tracking-[.25em] text-violet-300">Drama OS / Production Suite</p><h1 className="mt-2 text-3xl font-semibold">Story Architect</h1><p className="mt-2 max-w-2xl text-sm text-zinc-400">Create a series bible, character framework, episode plan, scene breakdowns and production prompts.</p></div>
     <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
       <section className="h-fit space-y-4 rounded-2xl border border-white/10 bg-zinc-950 p-5">
-        <h2 className="font-medium">New series</h2>
+        <div className="flex items-center justify-between"><h2 className="font-medium">New series</h2><Link className="text-xs text-violet-300" href="/login">Sign in</Link></div>
         <label className="block text-xs text-zinc-400">Series title<input className={field+" mt-1"} value={title} maxLength={120} onChange={e=>setTitle(e.target.value)}/></label>
         <label className="block text-xs text-zinc-400">Premise<textarea className={field+" mt-1 min-h-28"} value={premise} maxLength={5000} onChange={e=>setPremise(e.target.value)}/></label>
         <div className="grid grid-cols-2 gap-3">
@@ -73,11 +120,14 @@ export default function StoryArchitectPage() {
         <label className="block text-xs text-zinc-400">Dialogue language<input className={field+" mt-1"} value={language} onChange={e=>setLanguage(e.target.value)}/></label>
         <button onClick={generate} disabled={loading} className="w-full rounded-lg bg-violet-600 px-4 py-3 text-sm font-semibold hover:bg-violet-500 disabled:opacity-50">{loading ? "Building story package…" : "Generate story package"}</button>
         {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
-        <p className="text-xs text-zinc-500">AI generation remains disabled until an authenticated, rate-limited gateway is configured. Template mode is available without paid API usage.</p>
+        <p className="text-xs text-zinc-500">AI generation requires a trusted gateway. Template mode is available without paid API usage.</p>
+        <div className="border-t border-white/10 pt-4"><h3 className="text-sm font-medium">Saved projects</h3>{savedProjects.length ? <div className="mt-2 space-y-2">{savedProjects.map(item=><div key={item.id} className="flex items-center gap-2 rounded-lg border border-white/10 p-2"><button onClick={()=>loadSavedProject(item.id)} className="min-w-0 flex-1 truncate text-left text-xs text-zinc-300">{item.title}</button><button onClick={()=>deleteSavedProject(item.id)} className="text-xs text-red-300">Delete</button></div>)}</div> : <p className="mt-2 text-xs text-zinc-500">Sign in and save a generated story to build your library.</p>}</div>
+        <form action="/auth/signout" method="post"><button className="text-xs text-zinc-500 underline">Sign out</button></form>
       </section>
       <section className="rounded-2xl border border-white/10 bg-zinc-950 p-5">
         {!result ? <div className="flex min-h-72 flex-col items-center justify-center text-center"><div className="mb-3 text-4xl text-violet-300">✦</div><h2 className="font-medium">Your story workspace</h2><p className="mt-2 max-w-sm text-sm text-zinc-500">Set the series parameters and generate your first structured production plan.</p></div> : <div>
-          <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs uppercase tracking-wider text-violet-300">{(result as StoryPackage & {mode?:string}).mode || "draft"} mode</p><h2 className="mt-1 text-xl font-semibold">{result.bible.title}</h2><p className="mt-1 text-sm text-zinc-400">{result.bible.logline}</p></div><div className="flex flex-wrap gap-2">{(["md","txt","html","json"] as const).map(fmt=><button key={fmt} onClick={()=>download(fmt)} className="rounded-lg border border-white/15 px-3 py-2 text-xs uppercase">Export {fmt}</button>)}<button onClick={downloadPromptPack} className="rounded-lg border border-violet-400/40 px-3 py-2 text-xs">Export 12 prompts</button></div></div>
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs uppercase tracking-wider text-violet-300">{(result as StoryPackage & {mode?:string}).mode || "draft"} mode</p><h2 className="mt-1 text-xl font-semibold">{result.bible.title}</h2><p className="mt-1 text-sm text-zinc-400">{result.bible.logline}</p></div><div className="flex flex-wrap gap-2"><button onClick={saveProject} disabled={saveBusy} className="rounded-lg border border-violet-400/40 px-3 py-2 text-xs disabled:opacity-50">{saveBusy ? "Saving…" : "Save project"}</button>{(["md","txt","html","json"] as const).map(fmt=><button key={fmt} onClick={()=>download(fmt)} className="rounded-lg border border-white/15 px-3 py-2 text-xs uppercase">Export {fmt}</button>)}<button onClick={downloadPromptPack} className="rounded-lg border border-violet-400/40 px-3 py-2 text-xs">Export 12 prompts</button></div></div>
+          {saveMessage && <p role="status" className="mt-3 text-xs text-zinc-300">{saveMessage}</p>}
           {(result as StoryPackage & {notice?:string}).notice && <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">{(result as StoryPackage & {notice?:string}).notice}</p>}
           <div className="mt-5 grid grid-cols-3 gap-2"><Metric label="Episodes" value={result.episodes.length}/><Metric label="Characters" value={result.characters.length}/><Metric label="Structural QC" value={result.quality.score+"%"}/></div>
           <div className="mt-6"><div className="flex items-center justify-between gap-2"><h3 className="font-medium">12-module workflow</h3><span className="text-xs text-zinc-500">{completeCount}/12 structurally present</span></div><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{STORY_MODULES.map(mod=>{const done=completion?.[mod.id] ?? false;return <div key={mod.id} className="rounded-lg border border-white/10 p-2"><p className="text-xs font-medium">{mod.name}</p><p className={done?"mt-1 text-[11px] text-emerald-300":"mt-1 text-[11px] text-zinc-500"}>{done?"Structure present":"Needs content / review"}</p></div>;})}</div></div>
