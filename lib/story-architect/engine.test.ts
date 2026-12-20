@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildStoryPackage, validateProject } from "./engine";
 import { moduleCompletion, STORY_MODULES } from "./modules";
+import { buildModulePromptPack } from "./prompts";
 import type { StoryProjectInput } from "./types";
 
 const input: StoryProjectInput = {
@@ -37,6 +38,12 @@ describe("Story Architect engine", () => {
     expect(result.characters.length).toBeGreaterThanOrEqual(2);
     expect(result.continuityLedger.length).toBeGreaterThan(0);
     expect(result.episodes.every(ep => ep.scenes.length === 3)).toBe(true);
+  });
+  it("exports a specialist prompt for every registered module", () => {
+    const prompts = buildModulePromptPack(input, buildStoryPackage(input));
+    expect(prompts).toHaveLength(12);
+    expect(new Set(prompts.map(p => p.moduleId)).size).toBe(12);
+    expect(prompts.every(p => p.systemPrompt.length > 100 && p.userPayload.project)).toBe(true);
   });
   it("registers twelve workflow modules", () => {
     expect(STORY_MODULES).toHaveLength(12);
