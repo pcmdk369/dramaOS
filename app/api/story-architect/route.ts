@@ -37,12 +37,14 @@ export async function POST(request: NextRequest) {
   const endpoint = process.env.STORY_AI_BASE_URL;
   const key = process.env.STORY_AI_API_KEY;
   const model = process.env.STORY_AI_MODEL;
+  const gatewaySecret = process.env.STORY_AI_GATEWAY_SECRET;
+  const gatewayToken = request.headers.get("x-story-architect-gateway");
 
   // Prevent an unauthenticated public endpoint from consuming paid model credits.
   // Enable only behind a verified authenticated/rate-limited gateway.
-  if (!endpoint || !key || !model || process.env.STORY_AI_ALLOW_PUBLIC_GENERATION !== "true") {
+  if (!endpoint || !key || !model || !gatewaySecret || gatewayToken !== gatewaySecret || process.env.STORY_AI_ALLOW_GATEWAY_GENERATION !== "true") {
     const notice = endpoint && key && model
-      ? "AI provider is configured but generation is disabled until an authenticated, rate-limited gateway is in place. Returned a planning template."
+      ? "AI provider is configured but generation requires a trusted gateway secret and authenticated, rate-limited gateway. Returned a planning template."
       : "AI provider is not configured. This is a structured planning template, not a finished AI-written screenplay.";
     return NextResponse.json({ ...draft, mode: "template", notice });
   }
