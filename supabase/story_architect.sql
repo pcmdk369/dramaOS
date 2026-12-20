@@ -4,8 +4,8 @@ create table if not exists public.story_projects (
   owner_id uuid not null references auth.users(id) on delete cascade,
   title text not null check (char_length(title) between 1 and 120),
   premise text not null check (char_length(premise) between 30 and 5000),
-  settings jsonb not null default '{}'::jsonb,
-  story_package jsonb not null default '{}'::jsonb,
+  settings jsonb not null default '{}'::jsonb check (jsonb_typeof(settings) = 'object'),
+  story_package jsonb not null default '{}'::jsonb check (jsonb_typeof(story_package) = 'object'),
   status text not null default 'draft' check (status in ('draft','in_review','approved','archived')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -17,6 +17,7 @@ create index if not exists story_projects_owner_updated_idx
 alter table public.story_projects enable row level security;
 
 -- Grants control table reachability; RLS policies below control row ownership.
+grant usage on schema public to authenticated;
 revoke all on table public.story_projects from anon;
 grant select, insert, update, delete on table public.story_projects to authenticated;
 
