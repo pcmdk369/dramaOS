@@ -1,0 +1,20 @@
+export type StoryGenre = "drama-mystery" | "drama" | "mystery" | "thriller" | "romance" | "comedy" | "fantasy" | "science-fiction";
+export type VisualStyle = "cinematic-realistic" | "stylized-3d" | "anime" | "documentary";
+export type StoryProjectInput = {
+  title: string;
+  premise: string;
+  genre: StoryGenre;
+  format: "vertical-short-drama";
+  episodeCount: number;
+  durationSeconds: number;
+  visualStyle: VisualStyle;
+  language: string;
+  audience: string;
+  platform: string;
+  constraints?: string[];
+};
+export type Character = { id: string; name: string; role: string; ageRange: string; objective: string; motivation: string; secret: string; flaw: string; arc: string; voice: string; visualDescription: string; relationships: string[] };
+export type Scene = { number: number; heading: string; durationSeconds: number; location: string; timeOfDay: string; purpose: string; action: string; dialogue: { character: string; line: string; delivery?: string }[]; camera: string; sound: string; visualPrompt: string; continuityNotes: string[] };
+export type Episode = { number: number; title: string; logline: string; summary: string; emotionalTurn: string; reveal: string; cliffhanger: string; scenes: Scene[] };
+export type StoryBible = { title: string; logline: string; premise: string; genre: string; themes: string[]; tone: string; world: string; centralMystery: string; rules: string[]; seasonArc: string; endingPromise: string };
+export type StoryPackage = { version: "1.0"; project: StoryProjectInput; bible: StoryBible; characters: Character[]; episodes: Episode[]; continuityLedger: string[]; quality: { score: number; checks: { name: string; passed: boolean; note: string }[] }; generatedAt: string };
