@@ -18,6 +18,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Dependency audit gate
+        run: npm audit --audit-level=high
       - name: Dependency audit summary
         run: |
           npm audit --json > "$RUNNER_TEMP/npm-audit.json" || true
