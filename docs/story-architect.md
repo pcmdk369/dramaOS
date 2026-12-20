@@ -21,7 +21,7 @@
 ## Scaffold vs production-ready story
 The deterministic fallback is a planning scaffold. It is not a fully authored screenplay, finished dialogue pass, verified clue graph or production-ready shot list. The 12-module registry describes the intended workflow and checks structural presence; each module is not yet an independent AI generation/editor workflow. Editorial review remains necessary.
 
-## AI provider configuration
+## Dependency security\nThe project pins the Next.js 15 maintenance line at 15.5.31, the December 2026 security patch. A scoped npm override forces the transitive PostCSS dependency used by Next.js to 8.5.35, and Vitest is set to 5.1.2 to address its test-runner advisories. The GitHub Actions workflow prints npm audit findings on each run. The npm audit database can report the Next.js/PostCSS transitive advisory against the parent package range; verify the resolved package versions and advisory ranges rather than applying `npm audit fix --force` blindly. Official Next.js security release: https://nextjs.org/blog/december-2026-security-release\n\n## AI provider configuration
 Set these variables in the server environment only:
 - `STORY_AI_BASE_URL`: OpenAI-compatible API base URL, without `/chat/completions`.
 - `STORY_AI_API_KEY`: provider secret. Never use a `NEXT_PUBLIC_` prefix.
