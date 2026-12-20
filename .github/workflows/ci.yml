@@ -5,6 +5,9 @@ on:
     branches: [main, "feature/**"]
 permissions:
   contents: read
+concurrency:
+  group: drama-os-ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   validate:
     runs-on: ubuntu-latest
