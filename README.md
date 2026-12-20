@@ -2,37 +2,40 @@
 
 Drama OS is the PCMDK369 vertical-drama development workspace.
 
-## Story Architect (feature branch)
+## Story Architect
 
-The Story Architect workspace is being developed on `feature/story-architect-v1`. It currently includes:
-- Series setup for drama + mystery vertical shorts (30–180 seconds, 1–100 episodes).
-- A structured story-package model: story bible, starter character bible, episode outlines, scene beats, visual prompts and continuity checklist.
-- A 12-module workflow registry.
-- Optional OpenAI-compatible provider integration using server-only environment variables.
-- Preliminary structural QC and browser exports to Markdown and JSON.
-- An additive owner-scoped Supabase table definition.
+The initial Story Architect implementation is on `feature/story-architect-v1`.
 
-## Restore the starter application
+- App route: `/story-architect`
+- API route: `POST /api/story-architect`
+- 50-episode planning scaffold with configurable runtime
+- Story bible, starter character bible, episode beats and scene breakdowns
+- Twelve-module workflow registry
+- Continuity checklist and preliminary structural QC
+- Markdown, TXT, HTML and JSON exports
+- Optional OpenAI-compatible provider adapter, disabled by default for public safety
+- Additive Supabase schema proposal with owner-scoped RLS
 
-The repository's original Next.js/Supabase starter is preserved in `pcmdk369-drama-studio-starter.zip`. Before running the app locally, extract it into the repository root:
+## Run locally
 
 ```bash
-unzip -o pcmdk369-drama-studio-starter.zip -d .
 npm install
 npm run dev
 ```
 
-Then open `/story-architect`.
+Open `http://localhost:3000/story-architect`.
 
-## AI provider configuration
+## Validation
 
-Set these variables in the server environment only:
-- `STORY_AI_BASE_URL`
-- `STORY_AI_API_KEY`
-- `STORY_AI_MODEL`
+```bash
+npm run typecheck
+npm test
+npm run lint
+npm run build
+```
 
-Do not expose provider secrets through `NEXT_PUBLIC_*` variables. Without a configured provider, the API deliberately labels its output as a planning template rather than claiming it is a finished screenplay.
+## Important
 
-## Current implementation status
+The deterministic generator is a structured planning scaffold, not a completed screenplay. The 12-module registry is a workflow map, not twelve fully independent AI agents. Supabase persistence and authenticated project management are not yet wired. Read [docs/story-architect.md](docs/story-architect.md) for provider safety, database notes and remaining work.
 
-This is an initial feature foundation, not a completed production release. Project persistence, full clue-graph continuity, all 12 operational AI modules, robust provider response validation, detailed 100-point editorial QC, PDF/HTML/TXT exports, automated tests and deployment verification remain outstanding. The original starter archive has not been altered.
+The original Next.js/Supabase starter archive is preserved as a backup. Do not blindly unzip it over the current branch: several archive paths overlap with this implementation.
