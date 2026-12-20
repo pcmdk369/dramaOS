@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { StoryPackage } from "@/lib/story-architect/types";
 import { moduleCompletion, STORY_MODULES } from "@/lib/story-architect/modules";
 import { toHtml, toMarkdown, toPlainText } from "@/lib/story-architect/exporters";
+import { buildModulePromptPack } from "@/lib/story-architect/prompts";
 
 const field = "w-full rounded-lg border border-white/15 bg-zinc-900 px-3 py-2 text-sm text-white outline-none focus:border-violet-400";
 export default function StoryArchitectPage() {
@@ -44,6 +45,16 @@ export default function StoryArchitectPage() {
     a.click(); URL.revokeObjectURL(url);
   }
 
+  function downloadPromptPack() {
+    if (!result) return;
+    const pack = buildModulePromptPack(result.project, result);
+    const blob = new Blob([JSON.stringify(pack, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `${result.project.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "story"}-12-module-prompts.json`;
+    a.click(); URL.revokeObjectURL(url);
+  }
+
   const completion = result ? moduleCompletion(result) : null;
   const completeCount = completion ? Object.values(completion).filter(Boolean).length : 0;
 
@@ -66,7 +77,7 @@ export default function StoryArchitectPage() {
       </section>
       <section className="rounded-2xl border border-white/10 bg-zinc-950 p-5">
         {!result ? <div className="flex min-h-72 flex-col items-center justify-center text-center"><div className="mb-3 text-4xl text-violet-300">✦</div><h2 className="font-medium">Your story workspace</h2><p className="mt-2 max-w-sm text-sm text-zinc-500">Set the series parameters and generate your first structured production plan.</p></div> : <div>
-          <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs uppercase tracking-wider text-violet-300">{(result as StoryPackage & {mode?:string}).mode || "draft"} mode</p><h2 className="mt-1 text-xl font-semibold">{result.bible.title}</h2><p className="mt-1 text-sm text-zinc-400">{result.bible.logline}</p></div><div className="flex flex-wrap gap-2">{(["md","txt","html","json"] as const).map(fmt=><button key={fmt} onClick={()=>download(fmt)} className="rounded-lg border border-white/15 px-3 py-2 text-xs uppercase">Export {fmt}</button>)}</div></div>
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs uppercase tracking-wider text-violet-300">{(result as StoryPackage & {mode?:string}).mode || "draft"} mode</p><h2 className="mt-1 text-xl font-semibold">{result.bible.title}</h2><p className="mt-1 text-sm text-zinc-400">{result.bible.logline}</p></div><div className="flex flex-wrap gap-2">{(["md","txt","html","json"] as const).map(fmt=><button key={fmt} onClick={()=>download(fmt)} className="rounded-lg border border-white/15 px-3 py-2 text-xs uppercase">Export {fmt}</button>)}<button onClick={downloadPromptPack} className="rounded-lg border border-violet-400/40 px-3 py-2 text-xs">Export 12 prompts</button></div></div>
           {(result as StoryPackage & {notice?:string}).notice && <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">{(result as StoryPackage & {notice?:string}).notice}</p>}
           <div className="mt-5 grid grid-cols-3 gap-2"><Metric label="Episodes" value={result.episodes.length}/><Metric label="Characters" value={result.characters.length}/><Metric label="Structural QC" value={result.quality.score+"%"}/></div>
           <div className="mt-6"><div className="flex items-center justify-between gap-2"><h3 className="font-medium">12-module workflow</h3><span className="text-xs text-zinc-500">{completeCount}/12 structurally present</span></div><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{STORY_MODULES.map(mod=>{const done=completion?.[mod.id] ?? false;return <div key={mod.id} className="rounded-lg border border-white/10 p-2"><p className="text-xs font-medium">{mod.name}</p><p className={done?"mt-1 text-[11px] text-emerald-300":"mt-1 text-[11px] text-zinc-500"}>{done?"Structure present":"Needs content / review"}</p></div>;})}</div></div>
