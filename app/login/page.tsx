@@ -30,6 +30,7 @@ export default function LoginPage() {
     <p className="text-xs uppercase tracking-[.25em] text-violet-300">Drama OS</p>
     <h1 className="mt-3 text-3xl font-semibold">Sign in</h1>
     <p className="mt-2 text-sm text-zinc-400">Use an email magic link to access your saved story projects.</p>
+    {(!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) && <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">Supabase is not connected to this deployment yet. Add the project URL and publishable key, then apply the Story Architect SQL schema before enabling sign-in.</p>}
     <form onSubmit={sendMagicLink} className="mt-6 space-y-4 rounded-2xl border border-white/10 bg-zinc-950 p-5">
       <label className="block text-sm text-zinc-300">Email address
         <input className="mt-2 w-full rounded-lg border border-white/15 bg-zinc-900 px-3 py-3 text-sm text-white" type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} />
