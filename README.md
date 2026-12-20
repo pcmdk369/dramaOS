@@ -12,7 +12,7 @@ The initial Story Architect implementation is on `feature/story-architect-v1`.
 - Story bible, starter character bible, episode beats and scene breakdowns
 - Twelve-module workflow registry
 - Continuity checklist and preliminary structural QC
-- Markdown, TXT, HTML and JSON exports
+- Markdown, TXT, HTML and JSON exports, plus reusable 12-module prompt-pack export
 - Optional OpenAI-compatible provider adapter, disabled by default for public safety
 - Additive Supabase schema proposal with owner-scoped RLS
 
