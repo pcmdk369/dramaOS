@@ -1,25 +1,66 @@
 # Drama OS — Story Architect
 
-## Route
+## Application
 - UI: `/story-architect`
 - API: `POST /api/story-architect`
+- Home: `/`
+- Feature branch: `feature/story-architect-v1`
 
-## Current capabilities
-- Validates series title, premise, genre, episode count and runtime.
-- Produces a structured story bible, starter character bible, episode roadmap, three-beat scene breakdowns, visual prompts, continuity ledger and a transparent preliminary QC score.
-- Supports JSON and Markdown exports in the browser.
-- Supports an optional OpenAI-compatible chat-completions endpoint through server-only environment variables.
+## Current implementation
+- Series setup for vertical short drama, 1–100 episodes and 30–180 seconds per episode.
+- Story bible: premise, logline, tone, world, central mystery, rules, season arc and ending promise.
+- Starter character bible with objectives, motivations, secrets, flaws, arcs, voices and visual descriptions.
+- Episode roadmap with distinct phase labels for the default 50-episode season.
+- Three-scene beat sheet per episode, exact runtime allocation, dialogue placeholders, camera directions, sound notes and visual prompts.
+- Twelve-module workflow registry and structural completion indicators.
+- Continuity ledger checklist.
+- Preliminary structural checklist score.
+- Markdown, plain-text, HTML and JSON exports.
+- Unit tests for input validation, 50-episode count, exact runtime allocation and module registration.
 
-## Environment
-Set these values in the server runtime only:
-- `STORY_AI_BASE_URL`: OpenAI-compatible API base URL (without `/chat/completions`).
-- `STORY_AI_API_KEY`: provider secret; never prefix with `NEXT_PUBLIC_`.
-- `STORY_AI_MODEL`: model identifier.
+## Scaffold vs production-ready story
+The deterministic fallback is a planning scaffold. It is not a fully authored screenplay, finished dialogue pass, verified clue graph or production-ready shot list. The 12-module registry describes the intended workflow and checks structural presence; each module is not yet an independent AI generation/editor workflow. Editorial review remains necessary.
 
-If these values are absent or the provider fails, the API returns a deterministic planning scaffold and labels it as such. The scaffold is not represented as a finished screenplay.
+## AI provider configuration
+Set these variables in the server environment only:
+- `STORY_AI_BASE_URL`: OpenAI-compatible API base URL, without `/chat/completions`.
+- `STORY_AI_API_KEY`: provider secret. Never use a `NEXT_PUBLIC_` prefix.
+- `STORY_AI_MODEL`: provider model identifier.
 
-## Persistence
-Apply `supabase/story_architect.sql` after reviewing the existing database schema. The table is owner-scoped with RLS. This first iteration does not silently persist generated content; connect the authenticated save action only after the project’s session model is confirmed.
+Paid generation is deliberately disabled unless `STORY_AI_ALLOW_PUBLIC_GENERATION=true`. Do not enable this on a public deployment until the API is connected to verified user authentication, per-user quotas and rate limiting. The current route has request-size limits and structural response checks, but does not yet authenticate users or enforce a distributed quota. With the flag absent/false, the API returns a labeled template and makes no provider request.
 
-## Important limitations
-The current scaffold uses reusable beat templates. Production-ready dialogue, detailed character arcs, mystery clue graphs, continuity validation, PDF/HTML/TXT exports, project CRUD, automated provider cost accounting, and human approval gates remain follow-on implementation work. QC is a preliminary structural checklist, not a quality guarantee.
+Provider compatibility is not guaranteed for every OpenAI-compatible endpoint; the provider must support the chat-completions route and JSON response mode.
+
+## Database
+`supabase/story_architect.sql` is an additive owner-scoped schema proposal. It enables RLS and defines owner policies. It has not been applied to a Supabase project, and the current UI does not yet save/load projects. Review and apply it only after confirming the target Supabase project and integrating the authenticated server client.
+
+Supabase's current API security guidance emphasizes both explicit database grants and RLS policies. RLS alone does not grant table privileges. Review the project grants and policies before exposing this table through the Data API: https://supabase.com/docs/guides/api/securing-your-api
+
+## Local development
+```bash
+npm install
+npm run dev
+```
+Open `http://localhost:3000/story-architect`.
+
+Validation:
+```bash
+npm run typecheck
+npm test
+npm run lint
+npm run build
+```
+
+The original Next.js/Supabase starter archive remains preserved in the repository. Do not extract it over this branch's root files: the archive contains overlapping paths, and a blanket overwrite would replace the current Story Architect app shell. Merge required auth/database starter files selectively.
+
+## Remaining production work
+1. Restore and integrate the original authentication flow without overwriting Story Architect routes.
+2. Add authenticated project CRUD and apply the SQL migration to the intended Supabase project.
+3. Implement the twelve modules as independent, editable generation/revision stages.
+4. Add a mystery clue graph, red-herring tracking, timeline/knowledge-state validation and contradiction detection.
+5. Replace generic dialogue placeholders with character-specific dialogue generation and runtime-aware dialogue editing.
+6. Add robust provider schema validation, retries, token/cost accounting, per-user quotas and distributed rate limiting.
+7. Add approval/revision history, autosave, project versioning and collaboration permissions.
+8. Add editorial QC with weighted 100-point rubric and evidence-based findings.
+9. Add production shot/asset tracking, image reference management and export templates.
+10. Complete build/test execution, security review, staging deployment and production smoke tests.
